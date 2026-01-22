@@ -1,0 +1,83 @@
+import face_recognition
+import os
+import numpy as np
+
+def load_known_faces(path="data/faces"):
+    encodings = []
+    names = []
+
+    for file in os.listdir(path):
+        if file.endswith(".jpg") or file.endswith(".png"):
+            image = face_recognition.load_image_file(os.path.join(path, file))
+            encoding = face_recognition.face_encodings(image)
+
+            if encoding:
+                encodings.append(encoding[0])
+                names.append(os.path.splitext(file)[0])
+
+    return encodings, names
+
+import cv2
+import face_recognition
+import os
+
+name = input("Ingresa el nombre del usuario: ")
+
+cap = cv2.VideoCapture(0)
+
+print("Presiona 's' para guardar el rostro")
+
+while True:
+    ret, frame = cap.read()
+    cv2.imshow("Registro Facial", frame)
+
+    if cv2.waitKey(1) & 0xFF == ord("s"):
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        faces = face_recognition.face_locations(rgb)
+
+        if len(faces) == 1:
+            os.makedirs("data/faces", exist_ok=True)
+            cv2.imwrite(f"data/faces/{name}.jpg", frame)
+            print("Rostro registrado correctamente")
+            break
+        else:
+            print("Debe haber un solo rostro en la imagen")
+
+cap.release()
+cv2.destroyAllWindows()
+
+import cv2
+import face_recognition
+from utils import load_known_faces
+
+known_encodings, known_names = load_known_faces()
+
+cap = cv2.VideoCapture(0)
+
+print("Mostrando cámara... Presiona 'q' para salir")
+
+while True:
+    ret, frame = cap.read()
+    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+
+    face_locations = face_recognition.face_locations(rgb)
+    face_encodings = face_recognition.face_encodings(rgb, face_locations)
+
+    for encoding in face_encodings:
+        matches = face_recognition.compare_faces(known_encodings, encoding)
+        if True in matches:
+            name = known_names[matches.index(True)]
+            print(f"✅ Acceso concedido: {name}")
+            cap.release()
+            cv2.destroyAllWindows()
+            exit()
+        else:
+            print("❌ Acceso denegado")
+
+    cv2.imshow("Inicio de sesión facial", frame)
+
+    if cv2.waitKey(1) & 0xFF == ord("q"):
+        break
+
+cap.release()
+cv2.destroyAllWindows()
